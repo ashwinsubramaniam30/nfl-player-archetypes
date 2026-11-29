@@ -23,18 +23,16 @@ zscore <- function(x) (x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)
 
 # Summarize EPA by archetype for a long table with one row per player-season.
 summarize_archetype_epa <- function(df, epa_col, weight_col = NULL) {
-  out <- df |>
-    group_by(archetype) |>
-    summarize(
-      n = n(),
-      mean_epa = mean(.data[[epa_col]], na.rm = TRUE),
-      median_epa = median(.data[[epa_col]], na.rm = TRUE),
-      sd_epa = sd(.data[[epa_col]], na.rm = TRUE),
-      weighted_epa = if (is.null(weight_col)) NA_real_ else
-        weighted.mean(.data[[epa_col]], .data[[weight_col]], na.rm = TRUE),
-      .groups = "drop"
-    ) |>
-    arrange(desc(mean_epa))
+  df_g = group_by(df, archetype)
+  out = summarize(df_g,
+                  n = n(),
+                  mean_epa = mean(.data[[epa_col]], na.rm = TRUE),
+                  median_epa = median(.data[[epa_col]], na.rm = TRUE),
+                  sd_epa = sd(.data[[epa_col]], na.rm = TRUE),
+                  weighted_epa = if (is.null(weight_col)) NA_real_ else
+                    weighted.mean(.data[[epa_col]], .data[[weight_col]], na.rm = TRUE),
+                  .groups = "drop")
+  out = arrange(out, desc(mean_epa))
   if (is.null(weight_col)) out$weighted_epa <- NULL
   out
 }
@@ -43,8 +41,8 @@ summarize_archetype_epa <- function(df, epa_col, weight_col = NULL) {
 
 message("Loading nflverse data for ", min(SEASONS), "-", max(SEASONS), " ...")
 
-pbp <- load_pbp(SEASONS) |>
-  select(season, week, play_type, posteam, ydstogo, epa,
+pbp = load_pbp(SEASONS)
+pbp = select(pbp, season, week, play_type, posteam, ydstogo, epa,
          pass_attempt, rush_attempt, qb_dropback, qb_scramble, rushing_yards,
          passer_player_id, passer_player_name,
          rusher_player_id, rusher_player_name,
@@ -55,21 +53,22 @@ rosters <- load_rosters(SEASONS)
 # One row per player-season with position, keyed by GSIS id.
 # FIX: joins now use player IDs instead of names. Joining on names duplicated
 # players who share a name (e.g., two different "Mike Williams" WRs).
-positions <- rosters |>
-  filter(!is.na(gsis_id)) |>
-  distinct(season, gsis_id, .keep_all = TRUE) |>
-  select(season, gsis_id, pfr_id, full_name, position, team)
+positions = filter(rosters, !is.na(gsis_id))
+positions = distinct(positions, season, gsis_id, .keep_all = TRUE)
+positions = select(positions, season, gsis_id, pfr_id, full_name, position, team)
 
 # Pro Football Reference ID -> GSIS ID crosswalk (PFR advanced stats use PFR IDs).
-id_crosswalk <- load_players() |>
-  filter(!is.na(gsis_id), !is.na(pfr_id)) |>
-  distinct(pfr_id, .keep_all = TRUE) |>
-  select(gsis_id, pfr_id, display_name)
+id_crosswalk = load_players()
+id_crosswalk = filter(id_crosswalk, !is.na(gsis_id), !is.na(pfr_id))
+id_crosswalk = distinct(id_crosswalk, pfr_id, .keep_all = TRUE)
+id_crosswalk = select(id_crosswalk, gsis_id, pfr_id, display_name)
 
 # Next Gen Stats include a week 0 row per player that is the season total.
 # We drop it so season averages and games_played use weekly rows only.
-ngs_passing   <- load_nextgen_stats(SEASONS, stat_type = "passing")   |> filter(week > 0)
-ngs_receiving <- load_nextgen_stats(SEASONS, stat_type = "receiving") |> filter(week > 0)
+ngs_passing = load_nextgen_stats(SEASONS, stat_type = "passing")
+ngs_passing = filter(ngs_passing, week > 0)
+ngs_receiving = load_nextgen_stats(SEASONS, stat_type = "receiving")
+ngs_receiving = filter(ngs_receiving, week > 0)
 pfr_pass      <- load_pfr_advstats(SEASONS, stat_type = "pass")
 pfr_rush      <- load_pfr_advstats(SEASONS, stat_type = "rush")
 player_stats  <- load_player_stats(SEASONS)

@@ -50,9 +50,9 @@ For each position we pick a few measurable traits, standardize them as z-scores 
 
 | Archetype | RB-seasons | Mean EPA | Median EPA | Touch-weighted EPA |
 |---|---|---|---|---|
-| Power Back | 50 | -0.009 | -0.011 | 0.004 |
-| Elusive Back | 50 | -0.021 | -0.031 | -0.025 |
-| Receiving Back | 50 | -0.028 | -0.012 | -0.023 |
+| Power Back | 28 | 0.000 | 0.002 | 0.009 |
+| Receiving Back | 51 | 0.000 | 0.003 | 0.004 |
+| Elusive Back | 48 | -0.003 | -0.010 | -0.004 |
 
 ![RB EPA by archetype](output/figures/rb_epa_by_archetype.png)
 
@@ -68,7 +68,7 @@ For each position we pick a few measurable traits, standardize them as z-scores 
 
 Early takeaways (descriptive, not causal):
 - **Improviser QBs** produced the most EPA per dropback, and **Gunslingers** the least.
-- **Running back archetypes are bunched close to zero**, consistent with the broader finding that RB value depends heavily on the offense around them.
+- **Running back archetypes are bunched close to zero**, consistent with the broader finding that RB value depends heavily on the offense around them. **Elusive Backs** sit slightly below the others.
 - **Contested Catchers** lead WRs by a wide margin. Part of this is built into the definition: a high catch rate means more completed targets, which raises EPA per target.
 
 The 2026 season is partial and updates as new data is published.
@@ -101,6 +101,8 @@ output/                 results (CSV) and figures (PNG)
 ## Method notes
 
 - **Next Gen Stats:** the week 0 row (a season total) is dropped, so season averages and games played use weekly data only.
+- **RB cutoffs:** Power Back and Receiving Back percentile cutoffs follow Naveen's version. The Power Back cutoff is computed across all ball carriers with 72+ carries (including QBs) before filtering to RBs, so it is slightly stricter than an RB-only cutoff (0.42 vs 0.40), which is why the count dropped from 51 to 28.
+- **Data vintage:** RB outputs were regenerated with current nflverse data; QB and WR outputs were not, so small differences from a fresh run are expected.
 - **Open question:** "Power Back" uses carries with 7 or fewer yards to go, which captures many standard downs, not just short-yardage situations.
 - **Open question:** gadget QBs (the "Taysom Hill problem") can still qualify as Dual-Threat if they meet the passing threshold.
 

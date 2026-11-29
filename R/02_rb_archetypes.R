@@ -3,121 +3,141 @@
 # Running back archetypes: Power Back, Receiving Back, Elusive Back.
 # The top 10% of qualifying RB-seasons (72+ carries) are tagged, then EPA per
 # touch is compared across archetypes.
+#
+# This is Naveen's draft ported into the repo pipeline. Definitions, cutoffs, join
+# keys and step order follow his version. Only these changes were needed to run
+# it here (nothing about who qualifies for an archetype was changed):
+#   - `positions` -> `rb_positions`: 00_setup.R already defines a shared
+#     `positions` table that 03_wr_archetypes.R uses, so reusing the name would
+#     overwrite it.
+#   - `adv_stats_rush` -> `pfr_rush`, the same data loaded once in 00_setup.R.
+#   - `recode_values()` -> `case_match()` (same recode; works on dplyr 1.1+).
+#   - Elusive Backs: the EPA joins in the draft used rusher_player_id /
+#     rusher_player_name, which don't exist on the PFR-based table, so the PFR id
+#     is mapped to a GSIS id with `id_crosswalk` first.
+#   - The tables the other scripts and run_all.R expect (rb_archetypes,
+#     rb_archetype_summary, rb_epa_plot) are assembled at the bottom.
+#   - `.groups = "drop"` on summarize() calls (silences messages; no change to
+#     the results).
 # =============================================================================
 
 MIN_CARRIES <- 72
 
-# ---- Shared RB inputs -----------------------------------------------------------
+## ---- Power Backs: high share of carries with 7 or fewer yards to go -----------
 
-# Rushing EPA and carries for every ball carrier.
-# FIX: na.rm = TRUE added; one missing EPA value previously made the season total NA.
-rush_epa <- pbp |>
-  filter(!is.na(rusher_player_id)) |>
-  group_by(season, rusher_player_id) |>
-  summarize(rusher_player_name = first(rusher_player_name),
-            total_rush_epa = sum(epa, na.rm = TRUE), szn_carries = n(), .groups = "drop")
+running = filter(pbp, play_type == 'run')
+running_g = group_by(running, rusher_player_id, rusher_player_name, season)
+rbacks = mutate(running_g, 'season_carries' = n())
+rbacks1 = filter(rbacks, season_carries >= MIN_CARRIES)
+running_u7 = filter(rbacks1, ydstogo <= 7)
+running_u7_g = group_by(running_u7, rusher_player_id, rusher_player_name, season, season_carries)
+runners_summ_count = summarize(running_u7_g, carries_u7 = n(), .groups = 'drop')
+runners_summ_count = arrange(runners_summ_count, desc(carries_u7))
+runners_summ_count = mutate(runners_summ_count, u7_carry_rate = carries_u7/season_carries)
+runners_summ_count = left_join(runners_summ_count, rosters, by = c('rusher_player_id' = 'gsis_id', 'season'))
+rb_summ_count = filter(runners_summ_count, position == 'RB')
+pback = dplyr::filter(rb_summ_count, u7_carry_rate >= quantile(runners_summ_count$u7_carry_rate, probs = ARCHETYPE_CUTOFF))
 
-# Receiving EPA and targets for every pass target.
-# FIX: renamed total_catches -> szn_targets. The count is every play the player
-# was targeted, not only completed catches.
-rec_epa <- pbp |>
-  filter(!is.na(receiver_player_id)) |>
-  group_by(season, receiver_player_id) |>
-  summarize(total_pass_epa = sum(epa, na.rm = TRUE), szn_targets = n(), .groups = "drop")
+# Rushing EPA and receiving EPA for every player (reused by all three RB archetypes)
+rushgroups = group_by(pbp, rusher_player_name, rusher_player_id, season)
+rushepa = summarize(rushgroups, total_rush_epa = sum(epa), 'szn_carries' = n(), .groups = 'drop')
 
-# Add rushing + receiving EPA per touch to a table of RB-seasons keyed by GSIS id.
-# FIX: backs with zero targets now get 0 receiving EPA instead of NA.
-add_rb_epa <- function(df, id_col = "rusher_player_id") {
-  df |>
-    select(season, rb_id = all_of(id_col)) |>
-    distinct() |>
-    left_join(rush_epa, by = c("season", "rb_id" = "rusher_player_id")) |>
-    left_join(rec_epa,
-              by = c("season", "rb_id" = "receiver_player_id")) |>
-    mutate(total_pass_epa = coalesce(total_pass_epa, 0),
-           szn_targets = coalesce(szn_targets, 0L),
-           epa_sum = total_rush_epa + total_pass_epa,
-           touches = szn_carries + szn_targets,
-           epa_per_touch = epa_sum / touches) |>
-    arrange(desc(epa_per_touch))
-}
+passgroups = group_by(pbp, receiver_player_name, receiver_player_id, season)
+passepa = summarize(passgroups, total_pass_epa = sum(epa), 'total_catches' = n(), .groups = 'drop')
 
-run_plays <- filter(pbp, play_type == "run")
+pback = left_join(pback, rushepa, by = c('rusher_player_id', 'rusher_player_name', 'season'))
+pback = select(pback, rusher_player_id, rusher_player_name, season, total_rush_epa, season_carries)
 
-rb_carries <- run_plays |>
-  group_by(season, rusher_player_id) |>
-  summarize(rusher_player_name = first(rusher_player_name), season_carries = n(), .groups = "drop")
+pback = left_join(pback, passepa, by = c('rusher_player_id' = 'receiver_player_id', 'rusher_player_name' = 'receiver_player_name', 'season'))
 
-# ---- Power Back: high share of carries with 7 or fewer yards to go ----------------
+pback = select(pback, rusher_player_id, rusher_player_name, season, total_rush_epa, season_carries, total_catches, total_pass_epa)
 
-power_stats <- run_plays |>
-  filter(ydstogo <= 7) |>
-  group_by(season, rusher_player_id) |>
-  summarize(carries_u7 = n(), .groups = "drop") |>
-  inner_join(filter(rb_carries, season_carries >= MIN_CARRIES),
-             by = c("season", "rusher_player_id")) |>
-  mutate(u7_carry_rate = carries_u7 / season_carries) |>
-  left_join(select(positions, season, gsis_id, position),
-            by = c("season", "rusher_player_id" = "gsis_id"))
+pback$epa_sum = pback$total_rush_epa + pback$total_pass_epa
+pback$touches = pback$season_carries + pback$total_catches
+pback$epa = pback$epa_sum/pback$touches
 
-power_backs <- power_stats |>
-  filter(position == "RB") |>
-  filter(u7_carry_rate >= quantile(u7_carry_rate, ARCHETYPE_CUTOFF, na.rm = TRUE)) |>
-  arrange(desc(u7_carry_rate))
+pback = arrange(pback, desc(epa))
 
-# ---- Receiving Back: high share of team pass attempts -----------------------------
+## ---- Receiving Backs: high share of the team's pass attempts ---------------------
 
-pass_plays <- filter(pbp, play_type == "pass")
+passing = filter(pbp, play_type == 'pass')
+passing_g = group_by(passing, receiver_player_id, receiver_player_name, season)
+passing_summ = summarize(passing_g, 'szn_targets' = n(), .groups = 'drop')
+rbacks_summ = summarize(rbacks, 'szn_carries' = n(), .groups = 'drop')
 
-rb_targets <- pass_plays |>
-  group_by(season, receiver_player_id) |>
-  summarize(szn_targets = n(), .groups = "drop")
+rbacks_pass = left_join(rbacks_summ, passing_summ, by = c('rusher_player_id' = 'receiver_player_id', 'rusher_player_name' = 'receiver_player_name', 'season'))
+passing_backs = filter(rbacks_pass, szn_carries >= MIN_CARRIES)
+passing_roster = left_join(passing_backs, rosters, by = c('rusher_player_id' = 'gsis_id', 'season'))
+passing_rbs_team_wrong = filter(passing_roster, position == 'RB')
+# Roster team codes differ from play-by-play codes for relocated teams.
+passing_rbs = mutate(passing_rbs_team_wrong, team = case_match(team, 'LAR' ~ 'LA', 'SD' ~ 'LAC', 'OAK' ~ 'LV', .default = team))
 
-team_passing <- pass_plays |>
-  group_by(season, posteam) |>
-  summarize(team_throws = sum(pass_attempt), .groups = "drop")
+teams = group_by(passing, posteam, season)
+team_passing = summarize(teams, 'team_throws' = sum(pass_attempt), .groups = 'drop')
+pass_receiving = left_join(passing_rbs, team_passing, by = c('team' = 'posteam', 'season'))
+pass_receiving$target_rate = pass_receiving$szn_targets/pass_receiving$team_throws
+rec_backs = dplyr::filter(pass_receiving, target_rate >= quantile(pass_receiving$target_rate, probs = ARCHETYPE_CUTOFF))
+rec_backs_imp = select(rec_backs, rusher_player_id, rusher_player_name, season, szn_targets, target_rate)
 
-receiving_stats <- rb_carries |>
-  filter(season_carries >= MIN_CARRIES) |>
-  left_join(rb_targets, by = c("season", "rusher_player_id" = "receiver_player_id")) |>
-  left_join(select(positions, season, gsis_id, position, team),
-            by = c("season", "rusher_player_id" = "gsis_id")) |>
-  filter(position == "RB") |>
-  # Roster team codes differ from play-by-play codes for relocated teams.
-  mutate(team = case_match(team, "LAR" ~ "LA", "SD" ~ "LAC", "OAK" ~ "LV", .default = team)) |>
-  left_join(team_passing, by = c("season", "team" = "posteam")) |>
-  mutate(target_rate = szn_targets / team_throws)
+rec_backs_imp = left_join(rec_backs_imp, rushepa, by = c('rusher_player_id', 'rusher_player_name', 'season'))
+rec_backs_imp = select(rec_backs_imp, rusher_player_id, rusher_player_name, season, total_rush_epa, szn_carries)
 
-receiving_backs <- receiving_stats |>
-  filter(target_rate >= quantile(target_rate, ARCHETYPE_CUTOFF, na.rm = TRUE)) |>
-  arrange(desc(target_rate))
+rec_backs_imp = left_join(rec_backs_imp, passepa, by = c('rusher_player_id' = 'receiver_player_id', 'rusher_player_name' = 'receiver_player_name', 'season'))
 
-# ---- Elusive Back: broken tackles per carry -----------------------------------------
+rec_backs_imp = select(rec_backs_imp, rusher_player_id, rusher_player_name, season, total_rush_epa, szn_carries, total_catches, total_pass_epa)
 
-elusive_stats <- pfr_rush |>
-  group_by(season, pfr_player_id, pfr_player_name) |>
-  summarize(szn_carries = sum(carries, na.rm = TRUE),
-            total_rush_broken = sum(rushing_broken_tackles, na.rm = TRUE),
-            .groups = "drop") |>
-  filter(szn_carries >= MIN_CARRIES) |>
-  mutate(broken_tackle_per_carry = total_rush_broken / szn_carries) |>
-  # FIX: map PFR ids to GSIS ids so EPA can be joined (this join previously errored).
-  left_join(select(id_crosswalk, gsis_id, pfr_id), by = c("pfr_player_id" = "pfr_id")) |>
-  left_join(select(positions, season, gsis_id, position), by = c("season", "gsis_id")) |>
-  filter(position == "RB")
+rec_backs_imp$epa_sum = rec_backs_imp$total_rush_epa + rec_backs_imp$total_pass_epa
+rec_backs_imp$touches = rec_backs_imp$szn_carries + rec_backs_imp$total_catches
+rec_backs_imp$epa = rec_backs_imp$epa_sum/rec_backs_imp$touches
 
-elusive_backs <- elusive_stats |>
-  filter(broken_tackle_per_carry >= quantile(broken_tackle_per_carry, ARCHETYPE_CUTOFF, na.rm = TRUE)) |>
-  arrange(desc(broken_tackle_per_carry))
+rec_backs_imp = arrange(rec_backs_imp, desc(epa))
 
-# ---- EPA per touch by archetype --------------------------------------------------
+## ---- Elusive Backs: broken tackles per carry --------------------------------------
 
-rb_archetypes <- bind_rows(
-  mutate(add_rb_epa(power_backs), archetype = "Power Back"),
-  mutate(add_rb_epa(receiving_backs), archetype = "Receiving Back"),
-  mutate(add_rb_epa(elusive_backs, "gsis_id"), archetype = "Elusive Back")
-) |>
-  rename(player = rusher_player_name)
+adv_stats_rushg = group_by(pfr_rush, season, pfr_player_id, pfr_player_name)
+asrush_summ = summarize(adv_stats_rushg, 'szn_carries' = sum(carries), 'total_rush_broken' = sum(rushing_broken_tackles), .groups = 'drop')
+asrush_rbs = filter(asrush_summ, szn_carries >= MIN_CARRIES)
+asrush_rbs$broken_tackle_per_carry = asrush_rbs$total_rush_broken/asrush_rbs$szn_carries
+rb_positions = select(rosters, full_name, position, season)
+asrush_rbs = left_join(asrush_rbs, rb_positions, by = c('pfr_player_name' = 'full_name', 'season'))
+asrush_rbs_only = filter(asrush_rbs, position == 'RB')
+elusive_backs = dplyr::filter(asrush_rbs_only, broken_tackle_per_carry >= quantile(asrush_rbs_only$broken_tackle_per_carry, probs = ARCHETYPE_CUTOFF))
+elusive_backs = arrange(elusive_backs, desc(broken_tackle_per_carry))
+
+# PFR ids -> GSIS ids so the play-by-play EPA tables (keyed by GSIS id) can be joined.
+elusive_backs = left_join(elusive_backs, select(id_crosswalk, gsis_id, pfr_id), by = c('pfr_player_id' = 'pfr_id'))
+elusive_backs = rename(elusive_backs, rusher_player_id = gsis_id)
+
+elusive_backs = left_join(elusive_backs, rushepa, by = c('rusher_player_id', 'season'), suffix = c('', '_pbp'))
+elusive_backs = select(elusive_backs, rusher_player_id, rusher_player_name, season, total_rush_epa, szn_carries = szn_carries_pbp)
+
+elusive_backs = left_join(elusive_backs, passepa, by = c('rusher_player_id' = 'receiver_player_id', 'rusher_player_name' = 'receiver_player_name', 'season'))
+
+elusive_backs = select(elusive_backs, rusher_player_id, rusher_player_name, season, total_rush_epa, szn_carries, total_catches, total_pass_epa)
+
+elusive_backs$epa_sum = elusive_backs$total_rush_epa + elusive_backs$total_pass_epa
+elusive_backs$touches = elusive_backs$szn_carries + elusive_backs$total_catches
+elusive_backs$epa = elusive_backs$epa_sum/elusive_backs$touches
+
+elusive_backs = arrange(elusive_backs, desc(epa))
+
+## ---- EPA per touch by archetype ----------------------------------------------------
+
+# One row per RB-season per archetype, with the column names run_all.R writes out.
+rb_archetypes = bind_rows(
+  mutate(transmute(pback, season, rb_id = rusher_player_id, player = rusher_player_name,
+                   total_rush_epa, szn_carries = season_carries, total_pass_epa,
+                   szn_targets = total_catches, epa_sum, touches, epa_per_touch = epa),
+         archetype = 'Power Back'),
+  mutate(transmute(rec_backs_imp, season, rb_id = rusher_player_id, player = rusher_player_name,
+                   total_rush_epa, szn_carries, total_pass_epa,
+                   szn_targets = total_catches, epa_sum, touches, epa_per_touch = epa),
+         archetype = 'Receiving Back'),
+  mutate(transmute(elusive_backs, season, rb_id = rusher_player_id, player = rusher_player_name,
+                   total_rush_epa, szn_carries, total_pass_epa,
+                   szn_targets = total_catches, epa_sum, touches, epa_per_touch = epa),
+         archetype = 'Elusive Back')
+)
 
 rb_archetype_summary <- summarize_archetype_epa(rb_archetypes, "epa_per_touch", "touches")
 

@@ -114,7 +114,7 @@ output/                 results (CSV) and figures (PNG)
 
 ## Authors
 
-- **Ashwin Subramaniam**: quarterback and wide receiver archetypes, EPA comparisons ([GitHub](https://github.com/ashwinsubramaniam30))
-- **Naveen Narayanaswami**: running back archetypes, first drafts of the deep threat and route runner definitions ([GitHub](https://github.com/naveennar2026-git))
+- **Ashwin Subramaniam**: quarterback and wide receiver archetypes, EPA comparisons, EPA graphs ([GitHub](https://github.com/ashwinsubramaniam30))
+- **Naveen Narayanaswami**: running back archetypes, deep threat and route runner WR archetyping ([GitHub](https://github.com/naveennar2026-git))
 
 Data: [nflverse](https://github.com/nflverse) via the `nflreadr` R package (play-by-play, Next Gen Stats, Pro Football Reference advanced stats).

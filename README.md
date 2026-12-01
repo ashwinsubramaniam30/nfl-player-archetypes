@@ -66,7 +66,7 @@ For each position we pick a few measurable traits, standardize them as z-scores 
 
 ![WR EPA by archetype](output/figures/wr_epa_by_archetype.png)
 
-Early takeaways (descriptive, not causal):
+Takeaways:
 - **Improviser QBs** produced the most EPA per dropback, and **Gunslingers** the least.
 - **Running back archetypes are bunched close to zero**, consistent with the broader finding that RB value depends heavily on the offense around them. **Elusive Backs** sit slightly below the others.
 - **Contested Catchers** lead WRs by a wide margin. Part of this is built into the definition: a high catch rate means more completed targets, which raises EPA per target.

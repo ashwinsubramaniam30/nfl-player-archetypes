@@ -33,7 +33,7 @@ For each position we pick a few measurable traits, standardize them as z-scores 
 | Deep Threat | Highest average intended air yards |
 | Route Runner | Most average separation |
 
-## Results so far
+## Results
 
 **Quarterbacks: EPA per dropback**
 
@@ -72,6 +72,32 @@ Takeaways:
 - **Contested Catchers** lead WRs by a wide margin. Part of this is built into the definition: a high catch rate means more completed targets, which raises EPA per target.
 
 The 2026 season is partial and updates as new data is published.
+
+## Salary by archetype
+
+To see whether the market pays for the archetypes that produce the most EPA, we joined each archetype's player-seasons to the player's most recent contract (`load_contracts()`) and averaged the salary within each archetype.
+
+| Position | Archetype | Avg. most recent salary |
+|---|---|---|
+| QB | Improviser | ~$49M |
+| QB | Pocket Passer | ~$29M |
+| QB | Dual-Threat | ~$25M |
+| QB | Gunslinger | ~$21M |
+| WR | Contested Catcher | ~$22M |
+| WR | Route Runner | ~$14M |
+| WR | Deep Threat | ~$14M |
+| RB | Receiving Back | ~$6.0M |
+| RB | Elusive Back | ~$4.9M |
+| RB | Power Back | ~$2.3M |
+
+![QB salary by archetype](output/figures/QBSalary.png)
+![RB salary by archetype](output/figures/RBSalary.png)
+![WR salary by archetype](output/figures/WRsalary.png)
+
+Takeaways:
+- **QB: pay roughly follows production.** Improvisers have the highest EPA per dropback and by far the highest salary. Gunslingers have the lowest EPA and the lowest salary.
+- **WR: Contested Catchers are both the most productive and the highest paid.** Route Runners and Deep Threats earn about the same, even though Route Runners produce the least EPA per target. That gap is the most interesting market-inefficiency candidate.
+- **RB: pay doesn't line up with EPA.** Receiving Backs earn the most and Power Backs the least, but the two archetypes have nearly identical EPA per touch. That is consistent with the market valuing receiving ability over rushing production.
 
 ## Run it yourself
 

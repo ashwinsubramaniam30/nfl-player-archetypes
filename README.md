@@ -101,16 +101,14 @@ output/                 results (CSV) and figures (PNG)
 ## Method notes
 
 - **Next Gen Stats:** the week 0 row (a season total) is dropped, so season averages and games played use weekly data only.
-- **RB cutoffs:** Power Back and Receiving Back percentile cutoffs follow Naveen's version. The Power Back cutoff is computed across all ball carriers with 72+ carries (including QBs) before filtering to RBs, so it is slightly stricter than an RB-only cutoff (0.42 vs 0.40), which is why the count dropped from 51 to 28.
-- **Data vintage:** RB outputs were regenerated with current nflverse data; QB and WR outputs were not, so small differences from a fresh run are expected.
-- **Open question:** "Power Back" uses carries with 7 or fewer yards to go, which captures many standard downs, not just short-yardage situations.
-- **Open question:** gadget QBs (the "Taysom Hill problem") can still qualify as Dual-Threat if they meet the passing threshold.
+- **RB cutoffs:** The Power Back cutoff is computed across all ball carriers with 72+ carries (including QBs) before filtering to RBs, so it is slightly stricter than an RB-only cutoff (0.42 vs 0.40), which is why the count dropped from 51 to 28.
+- **Power Back filtering:** "Power Back" uses carries with 7 or fewer yards to go, which captures many standard downs, not just short-yardage situations.
+- **Gadget QBs:** gadget QBs (the "Taysom Hill problem") can still qualify as Dual-Threat if they meet the passing threshold.
 
 ## Next steps
 
 - Test whether archetype traits are linked to team success (wins, playoff appearances, offensive EPA).
 - Apply the archetypes to individual rosters, for example which archetypes a team has and which it lacks compared with playoff teams.
-- Add tight end and defensive archetypes.
 
 ## Authors
 

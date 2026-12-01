@@ -83,15 +83,23 @@ To see whether the market pays for the archetypes that produce the most EPA, we 
 | QB | Pocket Passer | ~$29M |
 | QB | Dual-Threat | ~$25M |
 | QB | Gunslinger | ~$21M |
-| WR | Contested Catcher | ~$22M |
-| WR | Route Runner | ~$14M |
-| WR | Deep Threat | ~$14M |
+
+![QB salary by archetype](output/figures/QBsalary.png)
+
+| Position | Archetype | Avg. most recent salary |
+|---|---|---|
 | RB | Receiving Back | ~$6.0M |
 | RB | Elusive Back | ~$4.9M |
 | RB | Power Back | ~$2.3M |
 
-![QB salary by archetype](output/figures/QBSalary.png)
 ![RB salary by archetype](output/figures/RBSalary.png)
+
+| Position | Archetype | Avg. most recent salary |
+|---|---|---|
+| WR | Contested Catcher | ~$22M |
+| WR | Route Runner | ~$14M |
+| WR | Deep Threat | ~$14M |
+
 ![WR salary by archetype](output/figures/WRsalary.png)
 
 Takeaways:

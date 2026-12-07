@@ -68,7 +68,7 @@ For each position we pick a few measurable traits, standardize them as z-scores 
 
 Takeaways:
 - **Improviser QBs** produced the most EPA per dropback, and **Gunslingers** the least.
-- **Running back archetypes are bunched close to zero**, consistent with the broader finding that RB value depends heavily on the offense around them. **Elusive Backs** sit slightly below the others.
+- **Running back archetypes are produce close to zero EPA**, consistent with the broader finding that RB value depends heavily on the offense around them. **Elusive Backs** sit slightly below the others.
 - **Contested Catchers** lead WRs by a wide margin. Part of this is built into the definition: a high catch rate means more completed targets, which raises EPA per target.
 
 The 2026 season is partial and updates as new data is published.
@@ -104,8 +104,8 @@ To see whether the market pays for the archetypes that produce the most EPA, we 
 
 Takeaways:
 - **QB: pay roughly follows production.** Improvisers have the highest EPA per dropback and by far the highest salary. Gunslingers have the lowest EPA and the lowest salary.
-- **WR: Contested Catchers are both the most productive and the highest paid.** Route Runners and Deep Threats earn about the same, even though Route Runners produce the least EPA per target. That gap is the most interesting market-inefficiency candidate.
-- **RB: pay doesn't line up with EPA.** Receiving Backs earn the most and Power Backs the least, but the two archetypes have nearly identical EPA per touch. That is consistent with the market valuing receiving ability over rushing production.
+- **WR: Contested Catchers are both the most productive and the highest paid.** Route Runners and Deep Threats earn about the same. However, Route Runners produce the least EPA per target. 
+- **RB: pay doesn't follow EPA production.** Receiving Backs earn the most and Power Backs the least, but the two archetypes have nearly identical EPA per touch. That is consistent with the market valuing receiving ability over rushing production.
 
 ## Run it yourself
 
